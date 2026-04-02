@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lewis Block">
+<title>Lewis — Fullback Block</title>
+<style>
+  :root {
+    --navy: #1A3560;
+    --teal: #007B8A;
+    --gold: #B8860B;
+    --green: #1B5E20;
+    --green-bg: #E8F5E9;
+    --blue-bg: #EBF2F8;
+    --purple: #4A235A;
+    --purple-bg: #F5EEF8;
+    --orange: #8C4A00;
+    --orange-bg: #FFF3E0;
+    --yellow-bg: #FFF8E1;
+    --red-bg: #FDEDED;
+    --grey: #F5F5F5;
+    --border: #E0E0E0;
+    --text: #1a1a1a;
+    --muted: #666;
+    --white: #ffffff;
+    --success: #1B5E20;
+    --success-bg: #E8F5E9;
+    --success-border: #4CAF50;
+    --safe-top: env(safe-area-inset-top);
+    --safe-bot: env(safe-area-inset-bottom);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    background: #F2F2F7;
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: calc(80px + var(--safe-bot));
+  }
+
+  /* TOP HEADER */
+  .app-header {
+    background: var(--navy);
+    padding: calc(var(--safe-top) + 14px) 16px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .app-header h1 {
+    font-size: 17px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: -0.3px;
+  }
+  .app-header p {
+    font-size: 12px;
+    color: rgba(255,255,255,0.65);
+    margin-top: 2px;
+  }
+
+  /* PROGRESS SUMMARY */
+  .summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    padding: 12px 12px 0;
+  }
+  .stat-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 10px 8px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .stat-card .num {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1;
+  }
+  .stat-card .lbl {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap {
+    padding: 10px 12px 4px;
+  }
+  .progress-bar-bg {
+    background: var(--border);
+    border-radius: 99px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    background: var(--teal);
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+
+  /* WEEK TABS */
+  .week-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 12px 8px;
+  }
+  .week-tab {
+    flex: 1;
+    padding: 8px;
+    border-radius: 10px;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .week-tab.inactive {
+    background: var(--white);
+    color: var(--muted);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .week-tab.active {
+    background: var(--navy);
+    color: #fff;
+  }
+
+  /* DAY CARDS */
+  .day-list {
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .day-card {
+    background: var(--white);
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    overflow: hidden;
+    border: 1.5px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .day-card.complete {
+    border-color: var(--success-border);
+  }
+
+  .day-header {
+    display: flex;
+    align-items: center;
+    padding: 13px 14px;
+    cursor: pointer;
+    gap: 10px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .day-ring {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+  }
+  .day-ring circle { fill: none; stroke-width: 3; }
+  .day-ring .bg { stroke: #E0E0E0; }
+  .day-ring .fg { stroke: var(--teal); stroke-linecap: round; transition: stroke-dashoffset 0.35s ease; transform: rotate(-90deg); transform-origin: 50% 50%; }
+  .day-ring.done .fg { stroke: var(--success); }
+
+  .day-info { flex: 1; min-width: 0; }
+  .day-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .day-title { font-size: 14px; font-weight: 600; color: var(--text); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .day-badges { display: flex; gap: 4px; flex-shrink: 0; }
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 99px;
+    letter-spacing: 0.02em;
+  }
+  .b-gym    { background: var(--blue-bg); color: var(--navy); }
+  .b-field  { background: var(--green-bg); color: var(--green); }
+  .b-film   { background: var(--purple-bg); color: var(--purple); }
+  .b-rest   { background: var(--grey); color: var(--muted); }
+  .b-double { background: var(--orange-bg); color: var(--orange); }
+
+  .chevron {
+    font-size: 13px;
+    color: #bbb;
+    flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* DAY BODY */
+  .day-body {
+    display: none;
+    border-top: 1px solid #F0F0F0;
+  }
+  .day-body.open { display: block; }
+
+  /* MONITORING ROW */
+  .monitoring {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 6px;
+    padding: 12px 14px 0;
+    background: #FAFAFA;
+    border-bottom: 1px solid #F0F0F0;
+  }
+  .mon-field label {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .mon-field select, .mon-field input {
+    width: 100%;
+    font-size: 13px;
+    padding: 6px 4px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--white);
+    color: var(--text);
+    -webkit-appearance: none;
+    text-align: center;
+  }
+  .mon-save-row {
+    padding: 8px 14px 10px;
+    background: #FAFAFA;
+    border-bottom: 1px solid #F0F0F0;
+  }
+  .mon-save-btn {
+    width: 100%;
+    padding: 8px;
+    border-radius: 8px;
+    border: none;
+    background: var(--navy);
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* SECTIONS */
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 12px 14px 6px;
+  }
+  .section-title:first-child { padding-top: 14px; }
+
+  /* CHECKLIST ITEMS */
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 9px 14px;
+    border-bottom: 1px solid #F8F8F8;
+    cursor: pointer;
+    active-opacity: 0.7;
+  }
+  .check-item:active { background: #F5F5F5; }
+
+  .check-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    background: var(--white);
+  }
+  .check-box.checked {
+    background: var(--teal);
+    border-color: var(--teal);
+  }
+  .check-box.checked::after {
+    content: '';
+    width: 6px;
+    height: 10px;
+    border: 2.5px solid white;
+    border-top: none;
+    border-left: none;
+    transform: rotate(45deg) translateY(-1px);
+    display: block;
+  }
+
+  .check-label {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.45;
+    flex: 1;
+    transition: color 0.15s;
+  }
+  .check-label.done {
+    color: #bbb;
+    text-decoration: line-through;
+  }
+
+  /* HEVY BUTTON */
+  .hevy-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 8px 14px;
+    padding: 10px;
+    background: var(--navy);
+    color: white;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    width: calc(100% - 28px);
+    text-decoration: none;
+  }
+  .hevy-icon { font-size: 16px; }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 0 calc(10px + var(--safe-bot));
+    z-index: 200;
+  }
+  .nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 20px;
+    border-radius: 10px;
+  }
+  .nav-btn.active .nav-icon { color: var(--navy); }
+  .nav-btn.active .nav-lbl { color: var(--navy); font-weight: 600; }
+  .nav-icon { font-size: 20px; color: #bbb; }
+  .nav-lbl { font-size: 10px; color: #bbb; font-weight: 500; }
+
+  /* KICKING LOG VIEW */
+  .view { display: none; padding: 12px; }
+  .view.active { display: block; }
+
+  .kicking-card {
+    background: var(--white);
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .kicking-card-header {
+    background: var(--orange-bg);
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--orange);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .kick-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid #F5F5F5;
+  }
+  .kick-row:last-child { border-bottom: none; }
+  .kick-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .kick-inputs { display: flex; align-items: center; gap: 6px; }
+  .kick-inputs input {
+    width: 36px;
+    text-align: center;
+    font-size: 13px;
+    padding: 4px 2px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    background: var(--white);
+  }
+  .kick-slash { font-size: 13px; color: var(--muted); }
+  .kick-pct { font-size: 12px; font-weight: 600; width: 36px; text-align: right; color: var(--teal); }
+
+  /* MONITORING LOG VIEW */
+  .mon-log-card {
+    background: var(--white);
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .mon-log-header {
+    padding: 10px 14px;
+    background: var(--blue-bg);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .mon-log-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid #F5F5F5;
+    font-size: 13px;
+  }
+  .mon-log-row:last-child { border-bottom: none; }
+  .mon-log-row .lbl { color: var(--muted); }
+  .mon-log-row .val { font-weight: 600; color: var(--text); }
+  .hg { color: #2E7D32; }
+  .ha { color: #E65100; }
+  .hr { color: #C62828; }
+
+  /* RESET BTN */
+  .reset-btn {
+    display: block;
+    width: calc(100% - 24px);
+    margin: 12px auto;
+    padding: 12px;
+    background: #FF3B30;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .section-heading {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    padding: 16px 12px 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>Lewis — Fullback Block</h1>
+  <p id="header-sub">Tap a day to open your checklist</p>
+</div>
+
+<!-- VIEW: CHECKLIST -->
+<div class="view active" id="view-checklist">
+  <div class="summary">
+    <div class="stat-card"><div class="num" id="stat-done">0</div><div class="lbl">Done</div></div>
+    <div class="stat-card"><div class="num" id="stat-days">0/14</div><div class="lbl">Days</div></div>
+    <div class="stat-card"><div class="num" id="stat-pct">0%</div><div class="lbl">Block</div></div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+  <div class="week-tabs">
+    <button class="week-tab active" id="tab-w1" onclick="showWeek(1)">Week 1</button>
+    <button class="week-tab inactive" id="tab-w2" onclick="showWeek(2)">Week 2</button>
+  </div>
+  <div class="day-list" id="day-list"></div>
+</div>
+
+<!-- VIEW: KICKING LOG -->
+<div class="view" id="view-kicking">
+  <div class="section-heading">Kicking Accuracy Log</div>
+  <div id="kicking-log"></div>
+</div>
+
+<!-- VIEW: MONITORING LOG -->
+<div class="view" id="view-monitoring">
+  <div class="section-heading">Daily Monitoring Log</div>
+  <div id="monitoring-log"></div>
+  <button class="reset-btn" onclick="confirmReset()">Reset All Progress</button>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-checklist" onclick="showView('checklist')">
+    <span class="nav-icon">✓</span>
+    <span class="nav-lbl">Checklist</span>
+  </button>
+  <button class="nav-btn" id="nav-kicking" onclick="showView('kicking')">
+    <span class="nav-icon">🏉</span>
+    <span class="nav-lbl">Kicking</span>
+  </button>
+  <button class="nav-btn" id="nav-monitoring" onclick="showView('monitoring')">
+    <span class="nav-icon">📊</span>
+    <span class="nav-lbl">Monitor</span>
+  </button>
+</div>
+
+<script>
+const DAYS = [
+  { d:1, w:1, title:"Lower A + Field (Speed Day 1)", badges:["double","gym","field","film"], hevy:"Lower A",
+    sections:[
+      { t:"Morning", items:["1C pre-gym stretching (12-14 min)","Record readiness, hamstring + sleep in monitoring tab"] },
+      { t:"Gym — Lower A", items:["Open Hevy → Lower A","A1: Depth jump 3×5 (box 45cm)","A2: Broad jump 3×4 (max distance)","B1: Trap bar jump 4×4 (50-55% 1RM)","B2: Hang power clean 4×3 (60-65% 1RM)","C1: Bulgarian split squat 3×7ea (RPE 8)","C2: RDL 3×8 (RPE 7-8)","D1: Face pull 3×15","D2: Plank hold 2×40 sec"], hevy:"Lower A" },
+      { t:"Pre-Field (4h min after gym)", items:["1D pre-field warm-up (8-10 min)"] },
+      { t:"Field", items:["Speed: Sled push sprint 5×15m (2.5 min rest)","Speed: Banded contrast sprint 4×(10+20m)","Agility: 4-cone box react 8 reps","Agility: 5-10-5 shuttle 6 reps — record times","Skills: Throw-and-go high ball 15 reps","Skills: Post aim kick zone read 15 kicks","Skills: Kick-receive-scan decision 15 reps","Cond: 30m RSA 6×30m — record times in notes"] },
+      { t:"Film Study (30 min)", items:["Watch Day 1: Fullback Baseline Masterclass","Write 3 notes using the template"] },
+      { t:"Night", items:["1B night stretching (7-8 min)","Log session RPE in monitoring tab"] }
+    ]},
+  { d:2, w:1, title:"Upper A Gym", badges:["gym","film"],
+    sections:[
+      { t:"Morning", items:["1C pre-gym stretching","Record readiness, hamstring + sleep"] },
+      { t:"Gym — Upper A", items:["Open Hevy → Upper A","A1: Med ball rotational throw 4×5ea (4-5kg)","A2: Box jump 4×4 (max height)","B1: DB bench press 4×6-8 (RPE 8-9) — log load","B2: Single-arm DB row 4×8ea (RPE 8)","B3: Incline DB press 3×8 (RPE 8)","B4: Nordic curl 3×5 (non-speed day ✓)","C1: Face pull 3×15","C2: Copenhagen plank 2×25 sec ea","C3: Dead hang 2×40 sec"], hevy:"Upper A" },
+      { t:"Film Study (30 min)", items:["Watch Day 2: Aerial + Composure Model","Write 3 notes using template"] },
+      { t:"Night", items:["1B night stretching","Log session RPE"] }
+    ]},
+  { d:3, w:1, title:"Field Only — Speed Day 2", badges:["field","film"],
+    sections:[
+      { t:"Morning", items:["1A morning stretching","Record readiness, hamstring + sleep"] },
+      { t:"Pre-Field", items:["1D pre-field warm-up (8-10 min)"] },
+      { t:"Field", items:["Speed: 3-point start sprint 5×20m","Speed: Flying 30 × 4 reps (3 min full rest ea — quality check)","Agility: 5-cone random reaction 10 reps","Agility: L-drill reactive 6ea side — record times","Skills: Counter-attack throw-and-go sprint 12 reps","Skills: 3-option pre-set decision 12 reps","Skills: Post kick for territory 10 kicks — record hits","Cond: 22m return sprints 2×6 reps — record set times"] },
+      { t:"Film Study (30 min)", items:["Watch Day 3: Modern Fullback Fundamentals","Write 3 notes using template"] },
+      { t:"Night", items:["1B night stretching","Log session RPE + sprint quality notes"] }
+    ]},
+  { d:4, w:1, title:"Active Recovery", badges:["rest","film"],
+    sections:[
+      { t:"Morning", items:["1A morning stretching","Record readiness, hamstring + sleep"] },
+      { t:"Recovery", items:["20 min easy jog or cycling (RPE ≤4)","10 min foam roll: quads, glutes, calves, thoracic"] },
+      { t:"Film Study (30 min)", items:["Watch Day 4: Backfield Structure — Pendulum","Draw the pendulum concept in your notes","Write 3 notes using template"] },
+      { t:"Night", items:["1B night stretching (extra 60 sec on hamstring hold)"] }
+    ]},
+  { d:5, w:1, title:"Lower B Gym", badges:["gym","film"],
+    sections:[
+      { t:"Morning", items:["1C pre-gym stretching","Record readiness, hamstring + sleep"] },
+      { t:"Gym — Lower B", items:["Open Hevy → Lower B","A1: Depth jump 5×5 (box 45-50cm)","A2: 5m reaction sprint 5×4","A3: Hang power clean / jump shrug 4×3","B1: Trap bar deadlift 4×5 (RPE 8-9) — log load","B2: Bulgarian split squat 3×7ea (RPE 8-9)","B3: Single-leg RDL 3×8ea (RPE 7)","B4: Nordic curl 3×5 (non-speed day ✓)","C1: Pallof press 3×10ea","C2: Copenhagen plank 2×25 sec ea"], hevy:"Lower B" },
+      { t:"Film Study (30 min)", items:["Watch Day 5: 13+2 Backfield Management","Write 3 notes using template"] },
+      { t:"Night", items:["1B night stretching (extra time on hip flexor)","Log session RPE"] }
+    ]},
+  { d:6, w:1, title:"Field — Skills + Kicking + Cond", badges:["field","film"],
+    sections:[
+      { t:"Morning", items:["1A morning stretching","Record readiness, hamstring + sleep"] },
+      { t:"Pre-Field", items:["1D pre-field warm-up"] },
+      { t:"Field", items:["Skills: Arc run line entry 12 reps","Skills: Fixed seam entry 10 reps","Skills: Receive → entry transition 10 reps","Kicking: Log all 4 kick types in Kicking tab","Cond: Tempo runs 8×80m at 70% (aerobic support)"] },
+      { t:"Film Study (30 min)", items:["Watch Day 6: Attack From Kick Receipt","Write 3 notes using template"] },
+      { t:"Night", items:["1B night stretching","Log session RPE + kicking scores in Kicking tab"] }
+    ]},
+  { d:7, w:1, title:"Full Rest", badges:["rest","film"],
+    sections:[
+      { t:"Morning", items:["1A morning stretching only"] },
+      { t:"Week Review (15 min)", items:["Read back through monitoring log for Week 1","Write your 3 biggest positional takeaways in notes","Note what still feels unclear — these guide Week 2"] },
+      { t:"Film Study (30 min)", items:["Watch Day 7: Line Entry Timing — Try Analysis","Write 3 notes using template"] },
+      { t:"Evening", items:["10 min visualisation: wearing 15, kick comes in — slow + detailed","1B night stretching (legs-up-wall 3 min tonight)"] }
+    ]},
+  { d:8, w:2, title:"Lower A + Field (Speed Day 3)", badges:["double","gym","field","film"],
+    sections:[
+      { t:"Morning", items:["1C pre-gym stretching","Record readiness, hamstring + sleep"] },
+      { t:"Gym — Lower A Wk2", items:["Open Hevy → Lower A Wk2","A1: Depth jump 3×5 (box 48-50cm ↑)","A2: Broad jump 3×4","B1: Trap bar jump 4×4 (53-58% 1RM — +5% from Wk1)","B2: Hang power clean 4×3 (63-67% 1RM — +5%)","C1: Bulgarian split squat 4×7ea (RPE 9 — extra set)","C2: RDL 3×8 (RPE 8 — load up)","D1: Face pull 2×15","D2: Side plank 2×35 sec ea"], hevy:"Lower A Wk2" },
+      { t:"Pre-Field (4h min after gym)", items:["1D pre-field warm-up"] },
+      { t:"Field", items:["Speed: Sled push 5×15m — compare to Day 1","Speed: Flying 30 × 5 reps (extra rep vs Wk1)","Agility: 4-cone react + ball-in-hand 10 reps","Agility: 5-10-5 ground start 6ea side","Skills: Sprint-then-receive 12 reps","Skills: Jump catch at peak height 10 reps","Skills: Catch-to-attack zero pause 12 reps","Cond: 40m RSA + ground start 8×40m — record splits"] },
+      { t:"Film Study (30 min)", items:["Watch Day 8: Fullback Decision Differences","Write 3 notes using template"] },
+      { t:"Night", items:["1B night stretching","Log session RPE"] }
+    ]},
+  { d:9, w:2, title:"Upper A Gym", badges:["gym","film"],
+    sections:[
+      { t:"Morning", items:["1C pre-gym stretching","Record readiness, hamstring + sleep"] },
+      { t:"Gym — Upper A Wk2", items:["Open Hevy → Upper A Wk2","A1: Med ball throw 5×5ea (5-6kg — heavier ball)","A2: Box jump 4×4 (max height — peak attempt)","B1: DB bench press 5×6 (RPE 9 — +5% from Day 2)","B2: Single-arm DB row 4×8ea (RPE 9)","B3: Incline DB press 3×8 (RPE 8-9)","B4: Nordic curl 3×5 (non-speed day ✓)","C1: Face pull 3×15","C2: Lateral raise 2×12 (RPE 8)","C3: Dead hang 2×45 sec"], hevy:"Upper A Wk2" },
+      { t:"Film Study (30 min)", items:["Watch Day 9: Counter-Attack + Finishing Habits","Write 3 notes using template"] },
+      { t:"Night", items:["1B night stretching","Log session RPE"] }
+    ]},
+  { d:10, w:2, title:"Field Only — Peak Velocity", badges:["field","film"],
+    sections:[
+      { t:"Morning", items:["1A morning stretching","Record readiness, hamstring + sleep"] },
+      { t:"Pre-Field", items:["1D pre-field warm-up"] },
+      { t:"Field", items:["Speed: Flying 40 × 4 reps (4 min FULL rest — quality check)","Speed: Arc sprint L + R — 4ea side","Agility: Chaos sprint + ball 10 reps","Agility: L-drill + ball 6ea side — compare to Day 3","Skills: Scenario 1 — kick-read-counter 12 reps","Skills: Scenario 2 — receive → enter line 10 reps","Skills: Scenario 3 — post kick under pressure (log hits)","Skills: Scenario 4 — full chain randomised 15+ reps","Cond: 22m sprint + catch combo 2×5 reps"] },
+      { t:"Film Study (30 min)", items:["Watch Day 10: Aerial Dominance Under Pressure","Write 3 notes using template"] },
+      { t:"Night", items:["1B night stretching","Log sprint notes — best Flying 40 time vs Day 3 Flying 30"] }
+    ]},
+  { d:11, w:2, title:"Active Recovery", badges:["rest","film"],
+    sections:[
+      { t:"Morning", items:["1A morning stretching","Record readiness, hamstring + sleep"] },
+      { t:"Recovery", items:["20-25 min easy jog or cycling (RPE ≤4)","Full foam roll: quads, calves, thoracic, lacrosse ball glutes"] },
+      { t:"Film Study (30 min)", items:["Watch Day 11: Kicking From Hand — Technical/Tactical","Write 3 notes — map 4 zones + kick for each"] },
+      { t:"Evening", items:["10 min visualisation: full game in your head wearing 15","1B night stretching (legs-up-wall 3 min)"] }
+    ]},
+  { d:12, w:2, title:"Lower B Gym — Peak Load", badges:["gym","film"],
+    sections:[
+      { t:"Morning", items:["1C pre-gym stretching","Record readiness, hamstring + sleep"] },
+      { t:"Gym — Lower B Wk2 (Peak)", items:["Open Hevy → Lower B Wk2","A1: Depth jump 5×5 (box 50-55cm — peak)","A2: 5m reaction sprint 6×4 (extra set)","A3: Hang power clean / jump shrug 5×3 (65-70% 1RM)","B1: Trap bar deadlift 4×4 (RPE 9 — peak) — record load","B2: Bulgarian split squat 4×7ea (RPE 9+)","B3: Single-leg RDL 3×8ea (RPE 8)","B4: Final Nordic curl 3×5 (non-speed day ✓)","C1: Pallof press 3×12ea (heavier)","C2: Copenhagen plank 2×35 sec ea"], hevy:"Lower B Wk2" },
+      { t:"Film Study (30 min)", items:["Watch Day 12: Kickoff/Receipt + Exit Logic","Write 3 notes using template"] },
+      { t:"Night", items:["1B night stretching","Log session RPE + peak loads for Round 1 reference"] }
+    ]},
+  { d:13, w:2, title:"Field — Skills + Kicking + Game Speed", badges:["field","film"],
+    sections:[
+      { t:"Morning", items:["1A morning stretching","Record readiness, hamstring + sleep"] },
+      { t:"Pre-Field", items:["1D pre-field warm-up"] },
+      { t:"Field", items:["Agility: L-drill + ball 8ea side (fastest of block)","Skills: Sprint-kick-sprint circuit 8 cycles","Skills: Line entry max speed 12 reps","Skills: Random scenario combo 15+ reps","Kicking: Log all 4 types in Kicking tab — compare to Day 6","Cond: 22m down-up returns 2×6 reps"] },
+      { t:"Film Study (30 min)", items:["Watch Day 13: Last-Line Defence Tackle Cues","Write 3 notes using template"] },
+      { t:"Night", items:["1B night stretching","Log kicking accuracy vs Day 6 baseline in Kicking tab"] }
+    ]},
+  { d:14, w:2, title:"Upper B + Light Field + Game Plan", badges:["gym","field","film"],
+    sections:[
+      { t:"Morning", items:["1C pre-gym stretching","Record readiness, hamstring + sleep"] },
+      { t:"Gym — Upper B (Activation, RPE ≤6)", items:["Open Hevy → Upper B activation","A1: Med ball throw 3×4ea (lighter ball)","B1: DB bench press 3×6 (RPE 7 only)","B2: Single-arm DB row 3×8ea (RPE 7)","C1: Face pull 2×15","C2: Dead hang 2×45 sec"], hevy:"Upper B" },
+      { t:"Light Field (25 min only)", items:["1D pre-field warm-up","Catch flow — easy throw-and-catch, nothing taxing","Positioning walk-through — walk every fullback position","Kicking groove — 8 easy drop-punts, feel your technique"] },
+      { t:"Round 1 Game Plan (20 min)", items:["Write your 3 defensive responsibilities — your own words","Write your communication calls + when to use each","Write your counter-attack vs kick decision rule","Write your trigger for entering the attacking line","Write the ONE thing you lock in for the first 10 minutes"] },
+      { t:"Film Study (30 min)", items:["Watch Day 14: Restart/Kickoff Strategy + Round 1 Prep","Write 3 notes — final: 1 thing I apply in Round 1"] },
+      { t:"Night", items:["1B night stretching (legs-up-wall 3 min)","Review your Round 1 game plan one more time","Sleep 9 hours"] }
+    ]}
+];
+
+const KICK_TYPES = ["Exit kick (clearance)","Touch-finder","Kick to space","Pressured clearance (2-sec timer)"];
+const KICK_DAYS = [
+  { label:"Day 6 — Week 1", d:6 },
+  { label:"Day 8 — Week 2", d:8 },
+  { label:"Day 10 — Week 2", d:10 },
+  { label:"Day 13 — Week 2", d:13 }
+];
+
+// STATE MANAGEMENT
+function loadState() {
+  try { return JSON.parse(localStorage.getItem('lewis_state') || '{}'); } catch(e) { return {}; }
+}
+function saveState() {
+  localStorage.setItem('lewis_state', JSON.stringify(APP));
+}
+
+let APP = loadState();
+if (!APP.checks) APP.checks = {};
+if (!APP.monitoring) APP.monitoring = {};
+if (!APP.kicking) APP.kicking = {};
+if (!APP.openDay) APP.openDay = null;
+if (!APP.week) APP.week = 1;
+
+let currentView = 'checklist';
+
+// NAVIGATION
+function showView(v) {
+  currentView = v;
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('nav-'+v).classList.add('active');
+  if (v === 'kicking') renderKicking();
+  if (v === 'monitoring') renderMonitoring();
+}
+
+// WEEK TOGGLE
+function showWeek(w) {
+  APP.week = w;
+  saveState();
+  document.getElementById('tab-w1').className = 'week-tab ' + (w===1?'active':'inactive');
+  document.getElementById('tab-w2').className = 'week-tab ' + (w===2?'active':'inactive');
+  renderDayList();
+}
+
+// PROGRESS
+function getDayProgress(d) {
+  const day = DAYS.find(x => x.d === d);
+  if (!day) return { done:0, total:0 };
+  let total = 0, done = 0;
+  day.sections.forEach(sec => {
+    sec.items.forEach((item, idx) => {
+      total++;
+      if (APP.checks[d] && APP.checks[d][sec.t+'_'+idx]) done++;
+    });
+  });
+  return { done, total };
+}
+
+function getTotalProgress() {
+  let totalDone = 0, totalItems = 0, daysComplete = 0;
+  DAYS.forEach(day => {
+    const { done, total } = getDayProgress(day.d);
+    totalDone += done;
+    totalItems += total;
+    if (done === total && total > 0) daysComplete++;
+  });
+  return { totalDone, totalItems, daysComplete };
+}
+
+function updateSummary() {
+  const { totalDone, totalItems, daysComplete } = getTotalProgress();
+  document.getElementById('stat-done').textContent = totalDone;
+  document.getElementById('stat-days').textContent = daysComplete + '/14';
+  const pct = totalItems === 0 ? 0 : Math.round(totalDone / totalItems * 100);
+  document.getElementById('stat-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+}
+
+// RING SVG
+function ring(d) {
+  const { done, total } = getDayProgress(d);
+  const r = 14, cx = 18, cy = 18, circ = 2*Math.PI*r;
+  const offset = total === 0 ? circ : circ * (1 - done/total);
+  const isDone = done === total && total > 0;
+  return `<svg class="day-ring${isDone?' done':''}" id="ring-${d}" viewBox="0 0 36 36">
+    <circle class="bg" cx="${cx}" cy="${cy}" r="${r}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="0"/>
+    <circle class="fg" cx="${cx}" cy="${cy}" r="${r}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
+  </svg>`;
+}
+
+function updateRing(d) {
+  const { done, total } = getDayProgress(d);
+  const r = 14, circ = 2*Math.PI*r;
+  const offset = total === 0 ? circ : circ * (1 - done/total);
+  const ringEl = document.getElementById('ring-'+d);
+  if (!ringEl) return;
+  ringEl.querySelector('.fg').style.strokeDashoffset = offset.toFixed(1);
+  const isDone = done === total && total > 0;
+  ringEl.classList.toggle('done', isDone);
+  const card = document.getElementById('day-card-'+d);
+  if (card) card.classList.toggle('complete', isDone);
+}
+
+// BADGES
+const badgeDef = {
+  gym:    ['b-gym','GYM'],
+  field:  ['b-field','FIELD'],
+  film:   ['b-film','FILM'],
+  rest:   ['b-rest','REST'],
+  double: ['b-double','2X']
+};
+function badges(list) {
+  return list.map(b => `<span class="badge ${badgeDef[b][0]}">${badgeDef[b][1]}</span>`).join('');
+}
+
+// TOGGLE ITEM
+function toggleItem(d, secTitle, idx) {
+  if (!APP.checks[d]) APP.checks[d] = {};
+  const key = secTitle + '_' + idx;
+  APP.checks[d][key] = !APP.checks[d][key];
+  saveState();
+  const cb = document.getElementById('cb-'+d+'-'+secTitle.replace(/\s/g,'_')+'-'+idx);
+  const lbl = document.getElementById('lbl-'+d+'-'+secTitle.replace(/\s/g,'_')+'-'+idx);
+  if (cb) cb.classList.toggle('checked', APP.checks[d][key]);
+  if (lbl) lbl.classList.toggle('done', APP.checks[d][key]);
+  updateRing(d);
+  updateSummary();
+}
+
+// TOGGLE DAY
+function toggleDay(d) {
+  const body = document.getElementById('body-'+d);
+  const chev = document.getElementById('chev-'+d);
+  const isOpen = body.classList.toggle('open');
+  chev.classList.toggle('open', isOpen);
+  APP.openDay = isOpen ? d : null;
+  saveState();
+}
+
+// SAVE MONITORING
+function saveMon(d) {
+  const r = document.getElementById('mon-r-'+d)?.value || '';
+  const h = document.getElementById('mon-h-'+d)?.value || '';
+  const s = document.getElementById('mon-s-'+d)?.value || '';
+  const rpe = document.getElementById('mon-rpe-'+d)?.value || '';
+  APP.monitoring[d] = { r, h, s, rpe };
+  saveState();
+  const btn = document.getElementById('mon-save-'+d);
+  if (btn) { btn.textContent = 'Saved ✓'; setTimeout(() => { btn.textContent = 'Save'; }, 1500); }
+}
+
+// RENDER DAY LIST
+function renderDayList() {
+  const list = document.getElementById('day-list');
+  const days = DAYS.filter(x => x.w === APP.week);
+  list.innerHTML = days.map(day => {
+    const { done, total } = getDayProgress(day.d);
+    const isComplete = done === total && total > 0;
+    const isOpen = APP.openDay === day.d;
+    const mon = APP.monitoring[day.d] || {};
+
+    const sectionsHTML = day.sections.map(sec => {
+      const isGym = sec.hevy;
+      const hevyBtn = isGym ? `<a class="hevy-btn" href="hevy://" onclick="alert('Open Hevy and create the ${sec.hevy} template from the program doc')">
+        <span class="hevy-icon">⚡</span> Open Hevy — ${sec.hevy}
+      </a>` : '';
+
+      const items = sec.items.map((item, idx) => {
+        const key = sec.t + '_' + idx;
+        const checked = APP.checks[day.d] && APP.checks[day.d][key];
+        const secId = sec.t.replace(/\s/g,'_');
+        return `<div class="check-item" onclick="toggleItem(${day.d},'${sec.t}',${idx})">
+          <div class="check-box${checked?' checked':''}" id="cb-${day.d}-${secId}-${idx}"></div>
+          <span class="check-label${checked?' done':''}" id="lbl-${day.d}-${secId}-${idx}">${item}</span>
+        </div>`;
+      }).join('');
+
+      return `<div class="section-title">${sec.t}</div>${hevyBtn}${items}`;
+    }).join('');
+
+    const monData = `
+      <div class="monitoring">
+        <div class="mon-field"><label>Readiness</label>
+          <select id="mon-r-${day.d}">
+            <option value="">—</option>
+            <option${mon.r==='1'?' selected':''}>1</option>
+            <option${mon.r==='2'?' selected':''}>2</option>
+            <option${mon.r==='3'?' selected':''}>3</option>
+            <option${mon.r==='4'?' selected':''}>4</option>
+            <option${mon.r==='5'?' selected':''}>5</option>
+          </select>
+        </div>
+        <div class="mon-field"><label>Hamstring</label>
+          <select id="mon-h-${day.d}">
+            <option value="">—</option>
+            <option${mon.h==='Green'?' selected':''}>Green</option>
+            <option${mon.h==='Amber'?' selected':''}>Amber</option>
+            <option${mon.h==='Red'?' selected':''}>Red</option>
+          </select>
+        </div>
+        <div class="mon-field"><label>Sleep h</label>
+          <input type="number" id="mon-s-${day.d}" min="4" max="12" placeholder="8" value="${mon.s||''}">
+        </div>
+        <div class="mon-field"><label>RPE</label>
+          <input type="number" id="mon-rpe-${day.d}" min="1" max="10" placeholder="7" value="${mon.rpe||''}">
+        </div>
+      </div>
+      <div class="mon-save-row">
+        <button class="mon-save-btn" id="mon-save-${day.d}" onclick="saveMon(${day.d})">Save</button>
+      </div>`;
+
+    return `<div class="day-card${isComplete?' complete':''}" id="day-card-${day.d}">
+      <div class="day-header" onclick="toggleDay(${day.d})">
+        ${ring(day.d)}
+        <div class="day-info">
+          <div class="day-label">Day ${day.d}</div>
+          <div class="day-title">${day.title}</div>
+        </div>
+        <div class="day-badges">${badges(day.badges)}</div>
+        <span class="chevron${isOpen?' open':''}" id="chev-${day.d}">▾</span>
+      </div>
+      <div class="day-body${isOpen?' open':''}" id="body-${day.d}">
+        ${monData}
+        ${sectionsHTML}
+      </div>
+    </div>`;
+  }).join('');
+
+  updateSummary();
+}
+
+// KICKING LOG
+function renderKicking() {
+  const log = document.getElementById('kicking-log');
+  log.innerHTML = KICK_DAYS.map(kd => {
+    const rows = KICK_TYPES.map((kt, ki) => {
+      const kkey = 'd'+kd.d+'_k'+ki;
+      const kdata = APP.kicking[kkey] || { hits:'', total:'' };
+      const pct = (kdata.hits && kdata.total && +kdata.total > 0)
+        ? Math.round(+kdata.hits / +kdata.total * 100) + '%' : '—';
+      return `<div class="kick-row">
+        <span class="kick-name">${kt}</span>
+        <div class="kick-inputs">
+          <input type="number" min="0" max="10" placeholder="0" value="${kdata.hits||''}"
+            onchange="saveKick('${kkey}','hits',this.value)" style="width:36px">
+          <span class="kick-slash">/</span>
+          <input type="number" min="0" max="10" placeholder="5" value="${kdata.total||''}"
+            onchange="saveKick('${kkey}','total',this.value)" style="width:36px">
+          <span class="kick-pct">${pct}</span>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="kicking-card">
+      <div class="kicking-card-header">${kd.label}</div>
+      ${rows}
+    </div>`;
+  }).join('');
+}
+
+function saveKick(kkey, field, val) {
+  if (!APP.kicking[kkey]) APP.kicking[kkey] = {};
+  APP.kicking[kkey][field] = val;
+  saveState();
+  renderKicking();
+}
+
+// MONITORING LOG
+function renderMonitoring() {
+  const log = document.getElementById('monitoring-log');
+  const entries = DAYS.filter(d => APP.monitoring[d.d] && (APP.monitoring[d.d].r || APP.monitoring[d.d].h));
+  if (entries.length === 0) {
+    log.innerHTML = '<p style="text-align:center;color:#bbb;padding:24px;font-size:14px;">No monitoring data yet. Fill in each day\'s readiness, hamstring + sleep as you go.</p>';
+    return;
+  }
+  log.innerHTML = entries.map(day => {
+    const m = APP.monitoring[day.d];
+    const hcls = m.h === 'Green' ? 'hg' : m.h === 'Amber' ? 'ha' : m.h === 'Red' ? 'hr' : '';
+    return `<div class="mon-log-card">
+      <div class="mon-log-header">Day ${day.d} — ${day.title}</div>
+      ${m.r ? `<div class="mon-log-row"><span class="lbl">Readiness</span><span class="val">${m.r}/5</span></div>` : ''}
+      ${m.h ? `<div class="mon-log-row"><span class="lbl">Hamstring</span><span class="val ${hcls}">${m.h}</span></div>` : ''}
+      ${m.s ? `<div class="mon-log-row"><span class="lbl">Sleep</span><span class="val">${m.s}h</span></div>` : ''}
+      ${m.rpe ? `<div class="mon-log-row"><span class="lbl">Session RPE</span><span class="val">${m.rpe}/10</span></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// RESET
+function confirmReset() {
+  if (confirm('Reset all progress? This cannot be undone.')) {
+    localStorage.removeItem('lewis_state');
+    APP = { checks:{}, monitoring:{}, kicking:{}, openDay:null, week:1 };
+    showWeek(1);
+    renderMonitoring();
+  }
+}
+
+// INIT
+showWeek(APP.week || 1);
+</script>
+</body>
+</html>
